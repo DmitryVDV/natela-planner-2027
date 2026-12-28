@@ -223,22 +223,35 @@
     return C.QUESTIONS[n - 1].options;
   }
 
-  /** A list of radio rows. Extra fields open right under the chosen row. */
-  function choices(name, options, selected, onpick, extra) {
+  /** Radio rows for a single answer, checkbox rows for multiple answers. */
+  function choices(name, options, selected, onpick, extra, multiple) {
     const slots = {};
-    const sync = (id) => Object.entries(slots).forEach(([k, slot]) => {
-      const content = k === id && extra ? extra(id) : null;
-      slot.replaceChildren(...(content ? [content] : []));
-      slot.querySelectorAll("textarea").forEach(grow);
-    });
+    let current = selected;
+    const sync = () => {
+      const active = multiple ? current : [current];
+      Object.entries(slots).forEach(([k, slot]) => {
+        const content = active.includes(k) && extra ? extra(k) : null;
+        slot.replaceChildren(...(content ? [content] : []));
+        slot.querySelectorAll("textarea").forEach(grow);
+      });
+    };
     const rows = options.map((o) => {
       const id = `${name}-${o.id}`;
-      const input = h("input", { type: "radio", name, id, value: o.id, checked: selected === o.id, onchange: () => { onpick(o.id); sync(o.id); } });
+      const input = h("input", { type: multiple ? "checkbox" : "radio", name, id, value: o.id,
+        checked: multiple ? selected.includes(o.id) : selected === o.id,
+        onchange: () => {
+          if (multiple) {
+            const picked = current.includes(o.id) ? current.filter((x) => x !== o.id) : current.concat(o.id);
+            current = options.filter((x) => picked.includes(x.id)).map((x) => x.id);
+          } else current = o.id;
+          onpick(current);
+          sync();
+        } });
       slots[o.id] = h("div", { class: "opt-extra" });
       return h("div", { class: "opt" }, input,
         h("label", { for: id }, mark(), h("span", { class: "opt-text" }, t(o.label), o.note ? h("small", {}, t(o.note)) : null)), slots[o.id]);
     });
-    sync(selected);
+    sync();
     return h("div", { class: "opts" }, rows);
   }
 
@@ -262,7 +275,7 @@
       h("fieldset", {},
         h("legend", {}, h("h1", {}, t(q.title))),
         h("p", { class: "hint" }, t(over ? U.yearOver : q.hint)),
-        choices(key, optionsFor(n), state.answers[key], set(key), extra)),
+        choices(key, optionsFor(n), state.answers[key], set(key), extra, n === 5)),
       h("div", { class: "nav" }, button(U.back, () => go(n === 1 ? "" : "q" + (n - 1)), "btn plain"), next));
     refresh();
 
@@ -440,7 +453,7 @@
       h("dl", { class: "facts" },
         fact(U.goal, t(info.goal), info.detail, "goal"),
         fact(U.deadline, info.deadline ? E.formatDate(info.deadline, L) : t(U.deadlineOpen)),
-        fact(U.obstacle, t(info.obstacle), info.obstacleDetail),
+        fact(info.obstacleCount > 1 ? U.obstacles : U.obstacle, t(info.obstacle), info.obstacleDetail),
         fact(U.time, t(info.time))),
       h("div", { class: "actions" }, primary(), boxes[0],
         h("div", { class: "row" }, button(U.editAnswers, edit, "link"), button(U.another, askReset, "link"))));

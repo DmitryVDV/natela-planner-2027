@@ -52,15 +52,24 @@
   // ---------------------------------------------------------------- answers
 
   const blankAnswers = () => ({ q1: null, q2: null, q2custom: "", q2detail: "", q3: null, q3date: null,
-    q4: null, q5: null, q5detail: "", q6: null, q6limit: "", q7: null, q8: null });
+    q4: null, q5: [], q5detail: "", q6: null, q6limit: "", q7: null, q8: null });
 
   const byId = (list, id) => list.find((x) => x.id === id) || null;
+  // Q5 used to be a string. Accept that shape as well as the new array so old drafts survive.
+  const ids = (value) => Array.isArray(value) ? value : value === null || value === undefined ? [] : [value];
+  const selectedOptions = (list, value) => ids(value).map((id) => byId(list, id)).filter(Boolean);
+  const sameValue = (a, b) => {
+    if (!Array.isArray(a) && !Array.isArray(b)) return a === b;
+    const x = ids(a), y = ids(b);
+    return x.length === y.length && x.every((v, i) => v === y[i]);
+  };
   const area = (answers) => byId(C.AREAS, answers.q1);
   const goalOf = (answers) => { const a = area(answers); return a ? byId(a.goals, answers.q2) : null; };
 
   /** Return new answers with one value changed. Changing the area clears Q2 only. */
   function setAnswer(answers, key, value) {
     const next = Object.assign({}, answers, { [key]: value });
+    if (key === "q5") next.q5 = C.Q5.filter((o) => ids(value).includes(o.id)).map((o) => o.id);
     if (key === "q1" && value !== answers.q1) {
       next.q2 = byId(C.AREAS, value).goals.length ? null : C.CUSTOM;
       next.q2custom = "";
@@ -83,6 +92,7 @@
         if (o.date) return isAllowedDate(answers.q3date, now);
         return o.unknown || now <= LAST_DAY;
       }
+      case 5: return selectedOptions(C.Q5, answers.q5).length > 0;
       case 6: return Boolean(byId(C.Q6, answers.q6)) && (answers.q6 !== "lt1" || isLimitOk(answers.q6limit));
       default: return Boolean(byId(C["Q" + n], answers["q" + n]));
     }
@@ -94,8 +104,8 @@
     return 9;
   }
 
-  const hasAnswers = (answers) => { const b = blankAnswers(); return Object.keys(b).some((k) => answers[k] !== b[k]); };
-  const sameAnswers = (a, b) => Object.keys(blankAnswers()).every((k) => a[k] === b[k]);
+  const hasAnswers = (answers) => { const b = blankAnswers(); return Object.keys(b).some((k) => !sameValue(answers[k], b[k])); };
+  const sameAnswers = (a, b) => Object.keys(blankAnswers()).every((k) => sameValue(a[k], b[k]));
 
   // ---------------------------------------------------------------- scoring
 
@@ -104,24 +114,27 @@
     C.TYPES.forEach((t) => { s[t] = 0; });
     const add = (option, points) => { if (option && option.type) s[option.type] += points; };
     add(byId(C.Q4, answers.q4), 3);
-    add(byId(C.Q5, answers.q5), 5);
+    selectedOptions(C.Q5, answers.q5).forEach((option) => add(option, 5));
     add(byId(C.Q6, answers.q6), 2);
     add(byId(C.Q7, answers.q7), 2);
     return s;
   }
 
-  /** Highest score wins; ties go to the Q5 type, then the Q4 type, then to the reader. */
+  /** Highest score wins. Q5 narrows a tie; if it cannot, Q4 and then the reader decide. */
   function resolveType(scores, q5type, q4type) {
     const max = Math.max(...C.TYPES.map((t) => scores[t]));
     const leaders = C.TYPES.filter((t) => scores[t] === max);
     if (leaders.length === 1) return { type: leaders[0], by: "score" };
-    if (leaders.includes(q5type)) return { type: q5type, by: "q5" };
+    const preferred = new Set(ids(q5type));
+    const q5leaders = leaders.filter((t) => preferred.has(t));
+    if (q5leaders.length === 1) return { type: q5leaders[0], by: "q5" };
+    if (q5leaders.length > 1) return { type: null, by: "choice", leaders: q5leaders };
     if (leaders.includes(q4type)) return { type: q4type, by: "q4" };
     return { type: null, by: "choice", leaders };
   }
 
   const pickType = (answers) => resolveType(NP.engine.score(answers),
-    (byId(C.Q5, answers.q5) || {}).type, (byId(C.Q4, answers.q4) || {}).type);
+    selectedOptions(C.Q5, answers.q5).map((o) => o.type).filter(Boolean), (byId(C.Q4, answers.q4) || {}).type);
 
   // ---------------------------------------------------------------- deadline and plan
 
@@ -161,7 +174,7 @@
     const a = plan.answers, U = C.UI;
     const template = C.TEMPLATES[plan.type];
     const preset = goalOf(a);
-    const obstacle = byId(C.Q5, a.q5), time = byId(C.Q6, a.q6), step = byId(C.Q8, a.q8);
+    const obstacles = selectedOptions(C.Q5, a.q5), time = byId(C.Q6, a.q6), step = byId(C.Q8, a.q8);
     const end = deadline(a, plan.completedOn);
     const days = end ? Math.max(1, Math.min(CYCLE_DAYS, daysBetween(plan.start, end))) : CYCLE_DAYS;
 
@@ -184,9 +197,11 @@
       detail: preset ? a.q2detail.trim() : "",
       refined: Boolean(preset && a.q2detail.trim()),
       deadline: end,
-      obstacle: obstacle.label, obstacleDetail: obstacle.detail ? a.q5detail.trim() : "",
+      obstacle: { ru: obstacles.map((o) => o.label.ru).join("; "), en: obstacles.map((o) => o.label.en).join("; ") },
+      obstacleCount: obstacles.length,
+      obstacleDetail: obstacles.some((o) => o.detail) ? a.q5detail.trim() : "",
       time: time.label, minutes, load, limited: Boolean(time.limited),
-      resourceCheck: Boolean(obstacle.resourceCheck),
+      resourceCheck: obstacles.some((o) => o.resourceCheck),
       prep: !end ? "unknown" : daysBetween(plan.completedOn, end) < CYCLE_DAYS ? "short" : null,
       start: plan.start, end: addDays(plan.start, days - 1), days, weeks,
       firstStep: step.step || template.firstStep,
@@ -242,7 +257,8 @@
     if (parts(raw.q3date)) out.q3date = raw.q3date;
     out.q5detail = text(raw.q5detail, DETAIL_MAX);
     out.q6limit = text(raw.q6limit, 3);
-    [3, 4, 5, 6, 7, 8].forEach((n) => { if (byId(C["Q" + n], raw["q" + n])) out["q" + n] = raw["q" + n]; });
+    out.q5 = C.Q5.filter((o) => ids(raw.q5).includes(o.id)).map((o) => o.id);
+    [3, 4, 6, 7, 8].forEach((n) => { if (byId(C["Q" + n], raw["q" + n])) out["q" + n] = raw["q" + n]; });
     return out;
   }
 

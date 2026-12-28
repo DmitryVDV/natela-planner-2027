@@ -124,7 +124,7 @@
       const facts = [
         [U.deadline, i.deadline ? E.formatDate(i.deadline, lang) : U.deadlineOpen[lang], ""],
         [U.time, i.time[lang], ""],
-        [U.obstacle, i.obstacle[lang], i.obstacleDetail]
+        [i.obstacleCount > 1 ? U.obstacles : U.obstacle, i.obstacle[lang], i.obstacleDetail]
       ];
       const style = Object.assign({}, BODY, { size: 11.5 });
       const tall = Math.max(...facts.map((f) => this.height(tidy(f[1]), style, width) + (f[2] ? this.height(f[2], WRITTEN, width) : 0))) + 34;

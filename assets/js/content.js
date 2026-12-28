@@ -53,12 +53,6 @@
       goal("course", "Пройти обучение", "Complete a course", "изучить программу и график", "review the programme and schedule"),
       goal("reading", "Регулярно читать", "Read regularly", "выбрать книгу и время", "choose a book and a time")
     ] },
-    { id: "relations", label: L("Отношения", "Relationships"), goals: [
-      goal("family", "Уделять время близким", "Spend time with loved ones", "договориться о встрече", "arrange to meet"),
-      goal("circle", "Расширить круг общения", "Widen my social circle", "найти одно подходящее событие", "find one suitable event"),
-      goal("talk", "Улучшить общение", "Improve communication", "выбрать тему для спокойного разговора", "choose a topic for a calm conversation"),
-      goal("boundaries", "Выстроить границы", "Set boundaries", "сформулировать одну конкретную просьбу", "put one specific request into words")
-    ] },
     { id: "growth", label: L("Саморазвитие", "Personal growth"), goals: [
       goal("organised", "Стать организованнее", "Become more organized", "выписать три приоритета", "write down three priorities"),
       goal("finish", "Доводить начатое до конца", "Finish what I start", "выбрать одну незавершённую задачу", "choose one unfinished task"),
@@ -161,7 +155,7 @@
     { key: "q4", title: L("На каком этапе вы сейчас находитесь?", "What stage are you at now?"),
       hint: L("Выберите один вариант.", "Choose one option."), options: Q4 },
     { key: "q5", title: L("Что чаще всего мешает вам двигаться к цели?", "What most often stops you from moving toward your goal?"),
-      hint: L("Выберите одно главное препятствие.", "Choose the one main obstacle."), options: Q5 },
+      hint: L("Выберите один или несколько вариантов.", "Choose one or more options."), options: Q5 },
     { key: "q6", title: L("Сколько времени в неделю вы реально можете выделить?", "How much time per week can you realistically set aside?"),
       hint: L("Выберите один вариант.", "Choose one option."), options: Q6 },
     { key: "q7", title: L("Как вам удобнее организовывать работу над целью?", "How do you prefer to organize work on your goal?"),
@@ -444,6 +438,7 @@
     goal: L("Цель", "Goal"),
     deadline: L("Срок", "Deadline"),
     obstacle: L("Препятствие", "Obstacle"),
+    obstacles: L("Препятствия", "Obstacles"),
     time: L("Доступное время", "Available time"),
     deadlineOpen: L("Срок уточняется", "Deadline to be decided"),
     download: L("Скачать мой планер (PDF)", "Download my planner (PDF)"),
@@ -527,7 +522,7 @@
       lead: L("Планер подбирает формат по заранее заданным правилам. Одинаковые ответы всегда дают одинаковый результат.",
         "The planner selects a format using fixed rules. The same answers always lead to the same result."),
       rules: [
-        L("Главный сигнал — препятствие, которое вы выбрали. Затем учитываются этап, доступное время и удобный способ работы.", "The main signal is the obstacle you chose. Then the planner considers your stage, available time, and preferred way of working."),
+        L("Главный сигнал — препятствия, которые вы выбрали. Затем учитываются этап, доступное время и удобный способ работы.", "The main signal is the obstacles you chose. Then the planner considers your stage, available time, and preferred way of working."),
         L("Сфера, цель, срок и первый шаг не влияют на выбор формата. Они делают план персональным.", "The area, goal, deadline, and first step don’t affect the choice of format. They make the plan personal."),
         L("Тексты, которые вы пишете сами, не анализируются.", "The text you write yourself is not analyzed.")
       ],

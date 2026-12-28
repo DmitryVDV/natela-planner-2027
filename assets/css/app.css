@@ -116,7 +116,7 @@ a { color: inherit; }
 .opts { margin-top: 2.25rem; border-top: 1px solid var(--hair); }
 .opt { border-bottom: 1px solid var(--hair); }
 .opt > label { display: flex; align-items: center; gap: 1.1rem; padding: 1.05rem 0; min-height: 3.75rem; cursor: pointer; line-height: 1.4; transition: color .15s; }
-.opt input[type="radio"] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.opt input[type="radio"], .opt input[type="checkbox"] { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .opt .opt-text small { display: block; color: var(--muted); font-size: .9rem; margin-top: .25rem; }
 .mark { flex: none; width: 1.6rem; height: 1.6rem; overflow: visible; }
 .mark circle { fill: none; stroke: #A89C8E; stroke-width: 1; transition: stroke .15s; }
